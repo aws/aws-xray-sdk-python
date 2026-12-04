@@ -68,16 +68,31 @@ jobs:
         if: always()
         run: |
           gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys 259A55407DD6C00299E6607EFFDE55BE73A2D1ED
-          VERSION=$(curl -s https://jeremylong.github.io/DependencyCheck/current.txt | head -n1 | cut -d" " -f1)
+          # Pinned: the legacy version feed (jeremylong.github.io/DependencyCheck/current.txt)
+          # is no longer maintained and still reports 12.1.0. 13.0.0 is signed with the key imported above.
+          VERSION=13.0.0
           curl -Ls "https://github.com/dependency-check/DependencyCheck/releases/download/v$VERSION/dependency-check-$VERSION-release.zip" --output dependency-check.zip
           curl -Ls "https://github.com/dependency-check/DependencyCheck/releases/download/v$VERSION/dependency-check-$VERSION-release.zip.asc" --output dependency-check.zip.asc
           gpg --verify dependency-check.zip.asc
           unzip dependency-check.zip
-          ./dependency-check/bin/dependency-check.sh --enableExperimental --failOnCVSS 0 --nvdApiKey ${{ env.NVD_API_KEY_NVD_API_KEY }} --ossIndexUsername ${{ env.OSS_INDEX_USERNAME }} --ossIndexPassword ${{ env.OSS_INDEX_PASSWORD }} --suppression .github/dependency-check-suppressions.xml -s "scan-target/"
+          # OSS Index now sits behind the Sonatype Guide API (the 13.0.0 default URL) and needs
+          # a Guide token passed as --ossIndexPassword. --ossIndexUsername is omitted because a
+          # non-empty username changes the basic auth header the token scheme expects.
+          # --ossIndexRemoteErrorWarnOnly keeps a Sonatype-side error from aborting the scan
+          # (exit 14) before --failOnCVSS is evaluated; NVD findings still fail the build.
+          # Secrets are read from the environment instead of interpolated into the script.
+          ./dependency-check/bin/dependency-check.sh \
+            --enableExperimental \
+            --failOnCVSS 0 \
+            --nvdApiKey "$NVD_API_KEY_NVD_API_KEY" \
+            --ossIndexPassword "$OSS_INDEX_NEW_API_TOKEN" \
+            --ossIndexRemoteErrorWarnOnly true \
+            --suppression .github/dependency-check-suppressions.xml \
+            -s "scan-target/"
 
       - name: Print dependency scan results on failure
-        if: ${{ steps.dep_scan.outcome != 'success' }}
-        run: less dependency-check-report.html
+        if: ${{ always() && steps.dep_scan.outcome != 'success' }}
+        run: cat dependency-check-report.html
 
       - name: Perform high severity scan on published artifact dependencies
         if: always()
