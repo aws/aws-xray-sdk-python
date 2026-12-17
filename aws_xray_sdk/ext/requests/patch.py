@@ -20,9 +20,18 @@ def patch():
     )
 
 
+def _get_url(args, kwargs):
+    url = kwargs.get('url') or args[1]
+    # requests also accepts the URL as bytes and decodes it as UTF-8
+    # (PreparedRequest.prepare_url), so do the same before using it.
+    if isinstance(url, bytes):
+        url = url.decode('utf8')
+    return url
+
+
 def _xray_traced_requests(wrapped, instance, args, kwargs):
 
-    url = kwargs.get('url') or args[1]
+    url = _get_url(args, kwargs)
 
     return xray_recorder.record_subsegment(
         wrapped, instance, args, kwargs,
@@ -45,7 +54,7 @@ def requests_processor(wrapped, instance, args, kwargs,
                        return_value, exception, subsegment, stack):
 
     method = kwargs.get('method') or args[0]
-    url = kwargs.get('url') or args[1]
+    url = _get_url(args, kwargs)
 
     subsegment.put_http_meta(http.METHOD, method)
     subsegment.put_http_meta(http.URL, strip_url(url))
