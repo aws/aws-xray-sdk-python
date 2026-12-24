@@ -43,6 +43,19 @@ def test_ok():
     assert http_meta['response']['status'] == status_code
 
 
+def test_ok_bytes_url():
+    status_code = 200
+    url = 'http://{}/status/{}?foo=bar'.format(BASE_URL, status_code)
+    requests.get(url.encode('utf8'))
+    subsegment = xray_recorder.current_segment().subsegments[0]
+    assert subsegment.name == BASE_URL
+
+    http_meta = subsegment.http
+    assert http_meta['request']['url'] == strip_url(url)
+    assert http_meta['request']['method'].upper() == 'GET'
+    assert http_meta['response']['status'] == status_code
+
+
 def test_error():
     status_code = 400
     url = 'http://{}/status/{}'.format(BASE_URL, status_code)
