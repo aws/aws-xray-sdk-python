@@ -136,3 +136,28 @@ def test_expired_cache():
     cache.last_updated = now
     rule = cache.get_matched_rule(sampling_req, now)
     assert rule.is_default()
+
+
+def test_reservoir_load_quota_acquires_lock():
+    import threading
+    from aws_xray_sdk.core.sampling.reservoir import Reservoir
+
+    reservoir = Reservoir()
+    reservoir._lock.acquire()
+    done = threading.Event()
+
+    def update():
+        reservoir.load_quota(10, 100, 20)
+        done.set()
+
+    thread = threading.Thread(target=update)
+    thread.start()
+    try:
+        assert not done.wait(0.05)
+    finally:
+        reservoir._lock.release()
+    thread.join(timeout=1.0)
+    assert done.is_set()
+    assert reservoir.quota == 10
+    assert reservoir.TTL == 100
+    assert reservoir._report_interval == 2.0

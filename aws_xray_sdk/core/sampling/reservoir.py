@@ -35,12 +35,13 @@ class Reservoir:
         the reservoir will continue using old quota until it
         expires or has a non-None quota/TTL in a future load.
         """
-        if quota is not None:
-            self._quota = quota
-        if TTL is not None:
-            self._TTL = TTL
-        if interval is not None:
-            self._report_interval = interval / 10
+        with self._lock:
+            if quota is not None:
+                self._quota = quota
+            if TTL is not None:
+                self._TTL = TTL
+            if interval is not None:
+                self._report_interval = interval / 10
 
     @property
     def quota(self):
