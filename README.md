@@ -307,6 +307,12 @@ def lambda_handler(event, context):
 
 ### Trace ThreadPoolExecutor
 
+Start with an active segment or subsegment in the main thread. In each worker,
+set the parent entity before opening a subsegment for the task. Decorating
+`load_url` with `@xray_recorder.capture` would start the subsegment before
+the worker has set its parent. The patched HTTP request creates a child of
+the task subsegment.
+
 ```python
 import concurrent.futures
 
@@ -324,14 +330,14 @@ URLS = ['http://www.amazon.com/',
         'http://invalid-domain.com/']
 
 def load_url(url, trace_entity):
-    # Set the parent X-Ray entity for the worker thread.
     xray_recorder.set_trace_entity(trace_entity)
-    # Subsegment captured from the following HTTP GET will be
-    # a child of parent entity passed from the main thread.
-    resp = requests.get(url)
-    # prevent thread pollution
-    xray_recorder.clear_trace_entities()
-    return resp
+    try:
+        with xray_recorder.in_subsegment('load_url') as subsegment:
+            subsegment.put_metadata('url', url)
+            return requests.get(url)
+    finally:
+        # The executor can reuse the thread even if the request failed.
+        xray_recorder.clear_trace_entities()
 
 # Get the current active segment or subsegment from the main thread.
 current_entity = xray_recorder.get_trace_entity()
