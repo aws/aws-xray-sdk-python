@@ -48,6 +48,9 @@ class SyncInstrumentedTransport(httpx.BaseTransport):
                 subsegment.put_http_meta(http.STATUS, response.status_code)
             return response
 
+    def close(self) -> None:
+        self._wrapped_transport.close()
+
 
 class AsyncInstrumentedTransport(httpx.AsyncBaseTransport):
     def __init__(self, transport: httpx.AsyncBaseTransport):
@@ -69,3 +72,6 @@ class AsyncInstrumentedTransport(httpx.AsyncBaseTransport):
             if subsegment is not None:
                 subsegment.put_http_meta(http.STATUS, response.status_code)
             return response
+
+    async def aclose(self) -> None:
+        await self._wrapped_transport.aclose()

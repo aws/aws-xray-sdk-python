@@ -188,3 +188,34 @@ async def test_strip_http_url_async():
     assert http_meta["request"]["url"] == strip_url(url)
     assert http_meta["request"]["method"].upper() == "GET"
     assert http_meta["response"]["status"] == status_code
+
+
+class ClosableAsyncTransport(httpx.MockTransport):
+    closed = False
+
+    def __init__(self):
+        super().__init__(lambda request: httpx.Response(200))
+
+    async def aclose(self):
+        self.closed = True
+
+
+@pytest.mark.asyncio
+async def test_aclose_closes_the_original_transport():
+    transport = ClosableAsyncTransport()
+    client = httpx.AsyncClient(transport=transport)
+    await client.get("http://{}/".format(BASE_URL))
+    assert not transport.closed
+
+    await client.aclose()
+    assert transport.closed
+
+
+@pytest.mark.asyncio
+async def test_context_manager_closes_the_original_transport():
+    transport = ClosableAsyncTransport()
+    async with httpx.AsyncClient(transport=transport) as client:
+        await client.get("http://{}/".format(BASE_URL))
+        assert not transport.closed
+
+    assert transport.closed

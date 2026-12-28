@@ -216,3 +216,32 @@ def test_strip_http_url(use_client):
     assert http_meta["request"]["url"] == strip_url(url)
     assert http_meta["request"]["method"].upper() == "GET"
     assert http_meta["response"]["status"] == status_code
+
+
+class ClosableTransport(httpx.MockTransport):
+    closed = False
+
+    def __init__(self):
+        super().__init__(lambda request: httpx.Response(200))
+
+    def close(self):
+        self.closed = True
+
+
+def test_close_closes_the_original_transport():
+    transport = ClosableTransport()
+    client = httpx.Client(transport=transport)
+    client.get("http://{}/".format(BASE_URL))
+    assert not transport.closed
+
+    client.close()
+    assert transport.closed
+
+
+def test_context_manager_closes_the_original_transport():
+    transport = ClosableTransport()
+    with httpx.Client(transport=transport) as client:
+        client.get("http://{}/".format(BASE_URL))
+        assert not transport.closed
+
+    assert transport.closed
