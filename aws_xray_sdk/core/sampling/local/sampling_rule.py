@@ -108,8 +108,8 @@ class SamplingRule:
         if self._default:
             if self.host or self.method or self.path:
                 raise InvalidSamplingManifestError('The default rule must not specify values for '
-                                                   'url_path, %s, or http_method', self._host_key)
+                                                   'url_path, %s, or http_method' % self._host_key)
         else:
             if not self.host or not self.method or not self.path:
                 raise InvalidSamplingManifestError('All non-default rules must have values for '
-                                                   'url_path, %s, and http_method', self._host_key)
+                                                   'url_path, %s, and http_method' % self._host_key)

@@ -91,3 +91,11 @@ def test_incomplete_path_rule():
     del rule['url_path']
     with pytest.raises(InvalidSamplingManifestError):
         SamplingRule(rule)
+
+
+def test_error_messages_include_values():
+    with pytest.raises(InvalidSamplingManifestError, match='Manifest version: 3 is not supported.'):
+        LocalSampler({'version': 3})
+    rule = {'version': 2, 'default': {'fixed_target': 1, 'rate': 0.5, 'host': 'a'}, 'rules': []}
+    with pytest.raises(InvalidSamplingManifestError, match='url_path, host, or http_method'):
+        LocalSampler(rule)

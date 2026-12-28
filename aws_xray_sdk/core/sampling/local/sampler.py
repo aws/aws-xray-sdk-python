@@ -75,7 +75,7 @@ class LocalSampler:
     def load_local_rules(self, rules):
         version = rules.get('version', None)
         if version not in SUPPORTED_RULE_VERSION:
-            raise InvalidSamplingManifestError('Manifest version: %s is not supported.', version)
+            raise InvalidSamplingManifestError('Manifest version: %s is not supported.' % version)
 
         if 'default' not in rules:
             raise InvalidSamplingManifestError('A default rule must be provided.')
