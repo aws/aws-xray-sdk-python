@@ -1,3 +1,5 @@
+from urllib.parse import unquote
+
 from .test_base import User, session, db_url, engine, connection
 from sqlalchemy.sql.expression import Insert, Delete
 from aws_xray_sdk.core import xray_recorder
@@ -8,7 +10,7 @@ def test_all(session):
     session.query(User).all()
     assert len(xray_recorder.current_segment().subsegments) == 1
     sql_meta = xray_recorder.current_segment().subsegments[0].sql
-    assert sql_meta['url'] == 'sqlite:///:memory:'
+    assert unquote(sql_meta['url']) == 'sqlite:///:memory:'
     assert sql_meta['sanitized_query'].startswith('SELECT')
     assert sql_meta['sanitized_query'].endswith('FROM users')
 
@@ -31,7 +33,7 @@ def test_connection_add(connection):
     assert len(xray_recorder.current_segment().subsegments) == 1
     sql_meta = xray_recorder.current_segment().subsegments[0].sql
     assert sql_meta['sanitized_query'].startswith('INSERT INTO users')
-    assert sql_meta['url'] == 'sqlite:///:memory:'
+    assert unquote(sql_meta['url']) == 'sqlite:///:memory:'
     assert password not in sql_meta['sanitized_query']
 
 
@@ -42,5 +44,5 @@ def test_connection_query(connection):
     assert len(xray_recorder.current_segment().subsegments) == 1
     sql_meta = xray_recorder.current_segment().subsegments[0].sql
     assert sql_meta['sanitized_query'].startswith('DELETE FROM users')
-    assert sql_meta['url'] == 'sqlite:///:memory:'
+    assert unquote(sql_meta['url']) == 'sqlite:///:memory:'
     assert password not in sql_meta['sanitized_query']
