@@ -57,9 +57,9 @@ class TraceHeader:
                 if not param:
                     continue
                 key, separator, value = param.partition('=')
-                if not separator:
-                    raise ValueError('malformed tracing header field')
                 key = key.strip()
+                if not separator or not key:
+                    raise ValueError('malformed tracing header field')
                 value = value.strip()
                 if key in (ROOT, PARENT, SAMPLE):
                     header_dict[key] = value
