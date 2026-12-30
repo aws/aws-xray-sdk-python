@@ -56,3 +56,27 @@ def test_invalid_str():
     assert header.root is None
     assert header.parent is None
     assert header.sampled is None
+
+
+def test_from_str_with_space_after_delimiter():
+    header = TraceHeader.from_header_str(
+        'Root=%s; Parent=%s; Sampled=1' % (TRACE_ID, PARENT_ID))
+    assert header.root == TRACE_ID
+    assert header.parent == PARENT_ID
+    assert header.sampled == 1
+    assert header.data == {}
+
+
+def test_from_str_with_trailing_delimiter():
+    header = TraceHeader.from_header_str(
+        'Root=%s;Sampled=1;' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.sampled == 1
+
+
+def test_arbitrary_field_value_with_equals():
+    header = TraceHeader.from_header_str(
+        'Root=%s;Token=abc==' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.data == {'Token': 'abc=='}
+    assert 'Token=abc==' in header.to_header_str()
