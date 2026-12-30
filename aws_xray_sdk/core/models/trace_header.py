@@ -53,13 +53,19 @@ class TraceHeader:
             data = {}
 
             for param in params:
-                entry = param.split('=')
-                key = entry[0]
+                param = param.strip()
+                if not param:
+                    continue
+                key, separator, value = param.partition('=')
+                if not separator:
+                    raise ValueError('malformed tracing header field')
+                key = key.strip()
+                value = value.strip()
                 if key in (ROOT, PARENT, SAMPLE):
-                    header_dict[key] = entry[1]
+                    header_dict[key] = value
                 # Ignore any "Self=" trace ids injected from ALB.
                 elif key != SELF:
-                    data[key] = entry[1]
+                    data[key] = value
 
             return cls(
                 root=header_dict.get(ROOT, None),
