@@ -56,3 +56,90 @@ def test_invalid_str():
     assert header.root is None
     assert header.parent is None
     assert header.sampled is None
+
+
+def test_from_str_with_space_after_delimiter():
+    header = TraceHeader.from_header_str(
+        'Root=%s; Parent=%s; Sampled=1' % (TRACE_ID, PARENT_ID))
+    assert header.root == TRACE_ID
+    assert header.parent == PARENT_ID
+    assert header.sampled == 1
+    assert header.data == {}
+
+
+def test_from_str_with_trailing_delimiter():
+    header = TraceHeader.from_header_str(
+        'Root=%s;Sampled=1;' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.sampled == 1
+
+
+def test_arbitrary_field_value_with_equals():
+    header = TraceHeader.from_header_str(
+        'Root=%s;Token=abc==' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.data == {'Token': 'abc=='}
+    assert 'Token=abc==' in header.to_header_str()
+
+
+def test_from_str_with_empty_segment():
+    header = TraceHeader.from_header_str(
+        'Root=%s;;Sampled=1' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.sampled == 1
+    assert header.data == {}
+
+
+def test_from_str_with_whitespace_around_equals():
+    header = TraceHeader.from_header_str(
+        'Root=%s; Sampled = 1' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.sampled == 1
+    assert header.data == {}
+
+
+def test_arbitrary_field_value_with_multiple_equals():
+    header = TraceHeader.from_header_str(
+        'Root=%s;Token=a=b=c' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.data == {'Token': 'a=b=c'}
+    assert 'Token=a=b=c' in header.to_header_str()
+
+
+def test_self_field_ignored():
+    header = TraceHeader.from_header_str(
+        'Root=%s;Self=%s;Sampled=1' % (TRACE_ID, PARENT_ID))
+    assert header.root == TRACE_ID
+    assert header.sampled == 1
+    assert header.data == {}
+    header = TraceHeader.from_header_str(
+        'Root=%s; Self=%s;Sampled=1' % (TRACE_ID, PARENT_ID))
+    assert header.root == TRACE_ID
+    assert header.sampled == 1
+    assert header.data == {}
+
+
+def test_empty_key_rejected():
+    header = TraceHeader.from_header_str(
+        'Root=%s;=something' % TRACE_ID)
+    assert header.root is None
+    assert header.parent is None
+    assert header.sampled is None
+    assert header.data is None
+    header = TraceHeader.from_header_str(
+        'Root=%s; =something' % TRACE_ID)
+    assert header.root is None
+    assert header.parent is None
+    assert header.sampled is None
+    assert header.data is None
+
+
+def test_empty_values_preserved():
+    header = TraceHeader.from_header_str('Root=;Sampled=')
+    assert header.root == ''
+    assert header.sampled is None
+    assert header.data == {}
+    header = TraceHeader.from_header_str(
+        'Root=%s;Token=' % TRACE_ID)
+    assert header.root == TRACE_ID
+    assert header.data == {'Token': ''}
